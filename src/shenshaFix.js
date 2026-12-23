@@ -31,6 +31,26 @@ const FU_XING = { 甲: ['寅', '子'], 丙: ['寅', '子'], 乙: ['丑', '卯'],
 // mingyu 自己的月刃格注释也写「阴干无真正羊刃」。只按日干查，跟引擎一致；运上（liupan）同一口径。
 const YIN_GAN = new Set(['乙', '丁', '己', '辛', '癸']);
 
+// 上游修正四（12-22）：元辰（大耗）的阳男阴女、阴男阳女，引擎写对调了（disasterRules.js 的 yuanChenOffset，两套口径都用那一行）。
+// 《三命通会》卷三「论元辰」：「阳男阴女，在冲前一位支辰；阴男阳女，在冲后一位支辰。
+//   假如甲子生男，与甲午对冲，即乙未为正；乙丑生男，与乙未对冲，即甲午为正」。
+// 敦煌 P.3081v《推人元辰法》（论文转引）、《珞琭子赋注》《三命指迷赋》《五行精紀》《星学大成》方向都一样。
+const ZHI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+export function yuanChenZhi(yearGan, yearZhi, gender) {
+  const yang = !YIN_GAN.has(yearGan), man = gender === 'male';
+  return ZHI[(ZHI.indexOf(yearZhi) + (yang === man ? 7 : 5)) % 12];   // 对冲是 6，前一位 7，后一位 5
+}
+
+// 上游修正五（12-22）：九丑是十个日柱。《三命通会》卷三：「九丑乃壬子、壬午、戊子、戊午、己酉、己卯、乙酉、乙卯、辛酉、辛卯是也」，卷一六十甲子逐柱的注也是这十柱；
+// 《协纪辨方书》卷七：「又以五干四辰，其共数九，故以名之」——乙戊己辛壬五个天干配子午卯酉四个地支，五加四得九，日子是十天。
+// 引擎的问真口径是九天：多了丁酉，少了乙卯、乙酉。
+const JIU_CHOU = new Set(['乙卯', '乙酉', '戊子', '戊午', '己卯', '己酉', '辛卯', '辛酉', '壬子', '壬午']);
+
+// 上游修正六（12-22）：飞刃是羊刃的对冲。羊刃只认阳干（上面修正三；《三命通会》：「五阳干有刃……五阴干无刃」），阴干日主没有羊刃，也就没有飞刃。运上同一口径。
+
+// 上游修正七（12-22）：金神只看时柱。《渊海子平》：「金神者，止有三时：癸酉、己巳、乙丑」，《三命通会》卷六同。引擎连日柱也标。
+// 时柱排得出这三柱的只有甲日、己日（五鼠遁），所以不用另查日干。
+
 const setHit = (pillar, name, hit) => {
   const has = pillar.shensha.includes(name);
   if (hit && !has) pillar.shensha.push(name);
@@ -38,7 +58,8 @@ const setHit = (pillar, name, hit) => {
 };
 
 // classicalRaw：同一张盘用引擎古法口径排的结果（只取德秀贵人），没有就不动德秀
-export function fixShenshaTables(chart, classicalRaw = null) {
+// gender：'male' | 'female'，元辰要分男女，没给就不动元辰（本命、运上两处调用都给）
+export function fixShenshaTables(chart, classicalRaw = null, gender = null) {
   const yearZhi = chart.pillars.year.zhi;
   const dayZhi = chart.pillars.day.zhi;
   for (const key of PILLAR_KEYS) {
@@ -47,7 +68,8 @@ export function fixShenshaTables(chart, classicalRaw = null) {
     const yg = chart.pillars.year.gan, dg = chart.pillars.day.gan;
     setHit(pillar, '福星贵人', FU_XING[yg].includes(pillar.zhi) || FU_XING[dg].includes(pillar.zhi));
     setHit(pillar, '天乙贵人', TIAN_YI[yg].includes(pillar.zhi) || TIAN_YI[dg].includes(pillar.zhi));
-    if (YIN_GAN.has(dg)) setHit(pillar, '羊刃', false);
+    if (YIN_GAN.has(dg)) { setHit(pillar, '羊刃', false); setHit(pillar, '飞刃', false); }
+    if (key !== 'hour') setHit(pillar, '金神', false);
     if (classicalRaw) setHit(pillar, '德秀贵人', (classicalRaw.shensha?.[key] ?? []).includes('德秀贵人'));
     const dayNayinEl = String(chart.pillars.day.nayin ?? '').slice(-1);
     if (key !== 'day' && NAYIN_CHANGSHENG[dayNayinEl] === pillar.zhi) setHit(pillar, '学堂', true);
@@ -57,6 +79,8 @@ export function fixShenshaTables(chart, classicalRaw = null) {
       if (hit && !has) pillar.shensha.push(name);
       if (!hit && has) pillar.shensha = pillar.shensha.filter((n) => n !== name);
     }
+    if (gender) setHit(pillar, '元辰', pillar.zhi === yuanChenZhi(yg, yearZhi, gender));
+    if (key === 'day') setHit(pillar, '九丑', JIU_CHOU.has(pillar.gan + pillar.zhi));
   }
   return chart;
 }

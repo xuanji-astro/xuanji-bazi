@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { paipan, parseInput } from '../src/paipan.js';
+import { legacyStrip } from '../scripts/legacy-strip.mjs';
 
 const LA = ['洛杉矶', 'America/Los_Angeles', '34.0522,-118.2437'];
 const NY = ['纽约', 'America/New_York', '40.7143,-74.006'];
@@ -54,8 +55,8 @@ test('③ 国内交节边界：乌鲁木齐 2000-06-05 18:00（北京时间，�
 
 test('③ 老档案逐字复现：76 张国内盘（交节前后、夏令时那几年、新疆、时辰不详、钟表口径）不带 calendarRule 算，整份回包跟改之前（5034428）一模一样', () => {
   const fx = JSON.parse(readFileSync(new URL('./fixtures/v1_legacy_head.json', import.meta.url), 'utf8'));
-  const strip = (r) => { const x = JSON.parse(JSON.stringify(r)); delete x.version.calendarRule; delete x.input.calendarRule; return x; };
-  const bad = fx.filter(({ c, h }) => createHash('sha256').update(JSON.stringify(strip(paipan(c)))).digest('hex') !== h);
+  // 后来有意改过的几样两边都先摘掉再比（scripts/legacy-strip.mjs 里逐样写着），别的一个字都不许变
+  const bad = fx.filter(({ c, h }) => createHash('sha256').update(JSON.stringify(legacyStrip(paipan(c)))).digest('hex') !== h);
   assert.equal(fx.length, 76);
   assert.deepEqual(bad.map((x) => x.c), []);
 });

@@ -236,7 +236,7 @@ const usefulGodsOf = (useful, dm) => ({
 export function paipan(body) {
   const entered = parseInput(body), gapped = dstGap(entered), input = gapped ?? entered;
   const raw = runEngine(input, 'common');
-  const chart = fixShenshaTables(chartFromMingyu(raw, extraScoredShensha(runEngine(input, 'all'))), runEngine(input, 'common', input.timeMode, 'classical'));
+  const chart = fixShenshaTables(chartFromMingyu(raw, extraScoredShensha(runEngine(input, 'all'))), runEngine(input, 'common', input.timeMode, 'classical'), input.gender);
   const analysis = raw.analysis ?? {};
   // 定案跟引擎方向相反时按定案的档位重取（strengthSide.js）；喜忌、大运吉凶都跟着换，bazi.strength 仍是引擎自己的七档（它是几种判法之一）
   const side = input.strength ? usefulGodForSide(raw, input.strength) : null;

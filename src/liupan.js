@@ -28,7 +28,7 @@ function luckShensha(natal, gz, gender) {
   const chart = chartFromGanZhi({ year: natal.year, month: natal.month, day: natal.day, hour: gz });
   chart.pillars.day.nayin = nayinOf(natal.day);
   chart.pillars.hour.shensha = [...raw.hour];
-  fixShenshaTables(chart, { shensha: { hour: cls.hour } });
+  fixShenshaTables(chart, { shensha: { hour: cls.hour } }, gender);
   return chart.pillars.hour.shensha.filter((n) => COMMON.has(n) && !NATAL_ONLY.has(n));
 }
 
